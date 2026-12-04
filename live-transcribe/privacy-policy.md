@@ -2,7 +2,7 @@
 
 本政策適用於 Chrome 擴充功能「即時轉錄摘要 — 直播/會議側欄」。
 
-**發布日期：2026-09-04**（版本 1.7，2026-12-02 更新）
+**發布日期：2026-09-04**（版本 1.8，2026-12-04 更新）
 
 ---
 
@@ -13,7 +13,7 @@
 | 資料 | 產生時機 | 去向 |
 | --- | --- | --- |
 | 分頁音訊 | 使用者主動點擊工具列圖示啟動擷取後 | 即時串流至 Deepgram 語音辨識服務 |
-| 逐字稿 | Deepgram 回傳 | 顯示於側欄、儲存於本機 IndexedDB；產生摘要時送交 Google Gemini（預設經由開發者維運的中繼服務轉送至 Google Cloud Vertex AI；使用者若自行填入 Gemini API 金鑰，則直接送交 Google Gemini API；若自行填入 Anthropic API 金鑰，則改為直接送交 Anthropic Claude API；若自行填入 OpenAI API 金鑰，則改為直接送交 OpenAI API） |
+| 逐字稿 | Deepgram 回傳 | 顯示於側欄、儲存於本機 IndexedDB；產生摘要時送交摘要服務（預設經由開發者維運的中繼服務轉送至 Anthropic Claude API，Claude 無法回應時改轉送至 Google Cloud Vertex AI 的 Gemini；使用者若自行填入 Gemini API 金鑰，則直接送交 Google Gemini API；若自行填入 Anthropic API 金鑰，則改為直接送交 Anthropic Claude API；若自行填入 OpenAI API 金鑰，則改為直接送交 OpenAI API） |
 | 摘要 | 摘要服務（Gemini、Claude 或 OpenAI）回傳 | 顯示於側欄、儲存於本機 IndexedDB |
 | 使用者填入的名單／場次名稱／特別指示 | 使用者自行輸入 | 併入送交摘要服務的提示詞；儲存於本機 |
 | 第三方 API 金鑰／中繼服務密鑰 | 使用者自行填入選項頁 | 僅儲存於本機 `chrome.storage.local`，僅用於呼叫對應服務 |
@@ -21,19 +21,20 @@
 ## 二、第三方服務
 
 - **Deepgram**（語音辨識）：接收音訊串流。適用其[服務條款與隱私權政策](https://deepgram.com/privacy)。
-- **Google Gemini API**（摘要生成）：接收逐字稿文字。適用 [Google API 服務條款](https://policies.google.com/privacy)。
-- **Anthropic Claude API**（摘要生成，僅限使用者自行填入 Anthropic API 金鑰時）：接收逐字稿文字，由瀏覽器直接呼叫，不經過下方的中繼服務。適用 [Anthropic 隱私權政策](https://www.anthropic.com/legal/privacy)與[商業服務條款](https://www.anthropic.com/legal/commercial-terms)。
+- **Anthropic Claude API**（摘要生成，預設）：接收逐字稿文字。預設經由下方的中繼服務、以開發者持有的金鑰呼叫；使用者若自行填入 Anthropic API 金鑰，則由瀏覽器直接呼叫，不經過中繼服務。適用 [Anthropic 隱私權政策](https://www.anthropic.com/legal/privacy)與[商業服務條款](https://www.anthropic.com/legal/commercial-terms)。
+- **Google Gemini**（摘要生成，Claude 無法回應時的備援，或使用者自行填入 Gemini API 金鑰時）：接收逐字稿文字。適用 [Google API 服務條款](https://policies.google.com/privacy)。
 - **OpenAI API**（摘要生成，僅限使用者自行填入 OpenAI API 金鑰時）：接收逐字稿文字，由瀏覽器直接呼叫，不經過下方的中繼服務；請求帶 `store: false`，不在 OpenAI 端保存回應。適用 [OpenAI 隱私權政策](https://openai.com/policies/privacy-policy/)與[商業條款](https://openai.com/policies/business-terms/)。
 
-語音辨識，以及使用者自行選用的 Gemini／Claude／OpenAI 摘要，皆以**使用者自備的 API 金鑰**呼叫，資料處理關係存在於使用者與該服務商之間。
+語音辨識，以及使用者自行選用的 Gemini／Claude／OpenAI 摘要，皆以**使用者自備的 API 金鑰**呼叫，資料處理關係存在於使用者與該服務商之間。預設的摘要（經由下方中繼服務）則以開發者持有的憑證呼叫。
 
 ### 摘要中繼服務
 
-摘要預設經由開發者維運的中繼服務轉送至 Google Cloud Vertex AI（服務執行於 Google Cloud Run，機器位於亞洲東部；模型推論使用 Vertex AI 的美國多區域端點（us），處理地點在美國境內，由 Google 於該範圍內調度）。該服務的行為：
+摘要預設經由開發者維運的中繼服務轉送（服務執行於 Google Cloud Run，機器位於亞洲東部）。該服務先轉送至 Anthropic Claude API；Claude 無法回應時（額度用完、服務過載等），改轉送至 Google Cloud Vertex AI 的 Gemini。兩者的處理地點皆在境外：Claude 的模型推論由 Anthropic 於其全球可用的基礎設施調度，資料儲存於美國；Vertex AI 使用美國多區域端點（us），處理地點在美國境內。該服務的行為：
 
 - **只做轉送，不落地**：不寫入資料庫、不寫檔，逐字稿與摘要內容不保留於服務端。
-- **紀錄只有中繼資料**：呼叫者代號、模型名稱、HTTP 狀態、耗時，以及產生全場摘要時所選的摘要模式代號（用來統計各摘要範本的選用率）。請求與回應的內容一律不寫入紀錄。
-- **不用於訓練**：Vertex AI 依 Google Cloud 條款不以客戶內容改進模型。
+- **紀錄只有中繼資料**：呼叫者代號、模型名稱、轉送對象（Claude 或 Gemini，以及是否為備援）、HTTP 狀態、耗時、用量（token 數），以及產生全場摘要時所選的摘要模式代號（用來統計各摘要範本的選用率）。請求與回應的內容一律不寫入紀錄。
+- **不用於訓練**：Anthropic 依其商業服務條款不以客戶內容訓練模型；Vertex AI 依 Google Cloud 條款不以客戶內容改進模型。
+- **服務商端的保存期間**：Anthropic 於收到或產生後 30 天內刪除 API 的輸入與輸出；經其安全機制標記為違反使用政策的內容，最長保存 2 年。
 
 使用者若在選項頁填入自己的 Gemini API 金鑰，則改為由瀏覽器直接呼叫 Google Gemini API；填入 Anthropic API 金鑰則改為直接呼叫 Anthropic Claude API；填入 OpenAI API 金鑰則改為直接呼叫 OpenAI API。三者皆不經過此中繼服務。
 
