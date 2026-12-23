@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 商店項目是「不公開」，這頁只給拿到網址的人看，不讓搜尋引擎收錄 -->
+<meta name="robots" content="noindex">
+<title>即時轉錄摘要：三個版本與安裝</title>
+<meta name="description" content="即時轉錄摘要的 Chrome 外掛、Windows 桌面版、Android 手機版介紹、安裝連結與注意事項。">
+<link rel="icon" href="images/icon.png">
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1e2a33; --sub: #51606b; --line: #d9e0e3; --bg: #f6f8f8;
+    --teal: #1d766c; --navy: #0b4f6c; --amber: #e09a2b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); background: var(--bg); line-height: 1.75;
+    font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif; }
+  .wrap { max-width: 1120px; margin-inline: auto; padding-inline: 20px; }
+  h1, h2, h3 { line-height: 1.35; text-wrap: balance; margin: 0; }
+  h2 { font-size: 1.6rem; margin-bottom: 8px; }
+  a { color: var(--navy); }
+  img { display: block; max-width: 100%; height: auto; }
+  section { padding-block: 48px; }
+  .lead { color: var(--sub); margin: 0 0 24px; }
+
+  header { background: #fff; border-bottom: 1px solid var(--line); padding-block: 48px; }
+  .hero { display: grid; gap: 32px; align-items: center; }
+  .hero h1 { font-size: clamp(2rem, 5vw, 2.9rem); }
+  .hero p { font-size: 1.1rem; margin: 12px 0 20px; }
+  .jump { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+  .shot { border: 1px solid var(--line); border-radius: 8px; }
+
+  .versions { display: grid; gap: 20px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 20px;
+    display: flex; flex-direction: column; gap: 14px; }
+  .card h3 { font-size: 1.25rem; }
+  .card h3 small { font-size: .85rem; font-weight: 400; color: var(--sub); }
+  .frame { height: 250px; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+  .frame img { width: 100%; height: 100%; object-fit: cover; object-position: left top; }
+  dl { margin: 0; display: grid; grid-template-columns: 4.5em 1fr; gap: 4px 10px; }
+  dt { color: var(--sub); }
+  dd { margin: 0; }
+  .btn { display: block; margin-top: auto; padding: 12px 16px; border-radius: 8px; text-align: center;
+    background: var(--teal); color: #fff; font-weight: 700; text-decoration: none; }
+  .btn:hover { background: var(--navy); }
+  a:focus-visible, summary:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  summary { cursor: pointer; font-weight: 700; color: var(--navy); }
+  .card ol { margin: 8px 0 0; padding-left: 1.4em; }
+
+  .musts { display: grid; gap: 16px; margin: 0 0 32px; padding: 0; list-style: none; }
+  .musts li { border-top: 4px solid var(--amber); background: #fff; padding: 16px 18px; }
+  .musts strong { display: block; font-size: 1.1rem; }
+  .notes { display: grid; gap: 28px 40px; }
+  .notes h3 { font-size: 1.1rem; color: var(--navy); }
+  .notes ul { margin: 6px 0 0; padding-left: 1.2em; }
+  .notes li { margin-bottom: 6px; }
+
+  .steps { margin: 0; padding-left: 1.4em; max-width: 46em; }
+  .steps li { margin-bottom: 8px; }
+  .white { background: #fff; border-block: 1px solid var(--line); }
+  footer { padding-block: 28px; color: var(--sub); font-size: .92rem; }
+
+  @media (width >= 800px) {
+    .hero { grid-template-columns: 5fr 6fr; }
+    .versions, .musts { grid-template-columns: repeat(3, 1fr); }
+    .notes { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hero">
+    <div>
+      <h1>即時轉錄摘要</h1>
+      <p>開著它去忙別的事，回來就有逐字稿、重點卡和全場摘要。逐字稿保留原文，摘要一律是繁體中文。</p>
+      <nav class="jump" aria-label="本頁內容">
+        <a href="#install">選版本與安裝</a>
+        <a href="#use">怎麼用</a>
+        <a href="#notes">重點注意事項</a>
+      </nav>
+    </div>
+    <img class="shot" src="images/desktop.png" width="1280" height="490" fetchpriority="high"
+      alt="桌面版錄製中的畫面：左邊是逐字稿，右邊是依發言人整理的重點卡">
+  </div>
+</header>
+
+<main>
+<section id="install" class="wrap">
+  <h2>依聲音來源選版本</h2>
+  <p class="lead">聲音在瀏覽器裡用 Chrome 外掛，在電腦的其他程式裡用桌面版，在會議室現場用桌面版或手機版。三版的摘要範本相同。</p>
+
+  <div class="versions">
+    <article class="card">
+      <h3>Chrome 外掛</h3>
+      <div class="frame"><img src="images/chrome.png" width="880" height="1090" loading="lazy" alt="Chrome 外掛側欄的摘要分頁"></div>
+      <dl>
+        <dt>收音</dt><dd>目前分頁播放的聲音</dd>
+        <dt>適合</dt><dd>線上直播、YouTube、網頁版 Meet 或 Teams</dd>
+        <dt>需求</dt><dd>電腦版 Chrome 116 以上</dd>
+        <dt>更新</dt><dd>Chrome 自動更新</dd>
+      </dl>
+      <details>
+        <summary>安裝步驟</summary>
+        <ol>
+          <li>開啟商店頁，按「加到 Chrome」。</li>
+          <li>若出現「安全瀏覽強化防護功能不信任這個擴充功能」，是因為開發者帳號較新；確認是從本頁連過去的，再按「繼續安裝」。</li>
+          <li>點網址列右邊的拼圖圖示，把外掛釘選到工具列。</li>
+          <li>開啟側欄，按「開啟設定頁」填入金鑰；Chrome 詢問存取權限時按「允許」。</li>
+        </ol>
+      </details>
+      <a class="btn" href="https://chromewebstore.google.com/detail/haidphmoahdmifninkhenpdpehjiffko">到 Chrome 商店安裝</a>
+    </article>
+
+    <article class="card">
+      <h3>Windows 桌面版 <small data-version="desktop"></small></h3>
+      <div class="frame"><img src="images/desktop.png" width="1280" height="490" loading="lazy" alt="Windows 桌面版的主視窗"></div>
+      <dl>
+        <dt>收音</dt><dd>電腦播放的聲音、麥克風，或兩者混合</dd>
+        <dt>適合</dt><dd>Teams 或 Zoom 桌面程式、實體會議室</dd>
+        <dt>需求</dt><dd>Windows 10 或 11（64 位元），不需要管理員權限</dd>
+        <dt>更新</dt><dd>開啟時提示新版本，按「立即更新」</dd>
+      </dl>
+      <details>
+        <summary>安裝步驟</summary>
+        <ol>
+          <li>下載後點兩下安裝檔。</li>
+          <li>程式沒有數位簽章，Windows 可能顯示「Windows 已保護您的電腦」；確認是從本頁下載的，再點「其他資訊」→「仍要執行」。</li>
+          <li>照安裝精靈按「下一步」。第一次開啟可能要等半分鐘到一分鐘，不要重複點。</li>
+          <li>在「初次設定」視窗填入金鑰。</li>
+        </ol>
+      </details>
+      <a class="btn" data-download="desktop" href="https://github.com/Amber-cpu33/Public-announcement-area/releases/download/live-transcribe-desktop-v1.75/live_transcribe_desktop_setup_v1.75.exe">下載 Windows 安裝檔</a>
+    </article>
+
+    <article class="card">
+      <h3>Android 手機版 <small>試用中 <span data-version="android"></span></small></h3>
+      <div class="frame"><img src="images/mobile.png" width="780" height="1520" loading="lazy" alt="Android 手機版的摘要分頁"></div>
+      <dl>
+        <dt>收音</dt><dd>手機麥克風</dd>
+        <dt>適合</dt><dd>手邊沒有電腦的現場會議</dd>
+        <dt>需求</dt><dd>Android 10 以上；目前沒有 iPhone 版</dd>
+        <dt>更新</dt><dd>開啟時提示新版本，下載後按系統的確認</dd>
+      </dl>
+      <details>
+        <summary>安裝步驟</summary>
+        <ol>
+          <li>用手機開啟本頁，下載 APK。</li>
+          <li>點開下載的檔案；系統若詢問，允許這個瀏覽器安裝應用程式。</li>
+          <li>開啟後按右上角的設定，填入金鑰。</li>
+          <li>第一次錄音時，允許使用麥克風與通知。</li>
+        </ol>
+      </details>
+      <a class="btn" data-download="android" href="https://github.com/Amber-cpu33/Public-announcement-area/releases/download/live-transcribe-android-v0.2.4/live_transcribe_android_v0.2.4.apk">下載 Android APK</a>
+    </article>
+  </div>
+  <p>三版都要先填金鑰才能用：一把 Deepgram 金鑰（語音轉文字），加上共用摘要通道的網址與密鑰，或自己的 AI 服務金鑰。金鑰請向提供你這個網址的人索取。</p>
+</section>
+
+<section id="use" class="white">
+  <div class="wrap">
+    <h2>怎麼用</h2>
+    <ol class="steps">
+      <li><strong>開錄前填三件事。</strong>與會名單（姓名寫全名）、本場特別指示（議程、專有名詞）、摘要模式。模式有議事質詢、研討會、記者會、速報單、拜會談參、公投辯論、內部工作會議與自訂格式。</li>
+      <li><strong>開始錄。</strong>外掛：切到要錄的分頁，點工具列圖示一次待命，30 秒內再點一次，看到紅色 REC 才是開始。桌面版：選音訊來源，按「測試音訊」確認音量條會動，再按「開始」。手機版：按「開始錄音」。</li>
+      <li><strong>放著讓它跑。</strong>重點卡要等一段發言講完才出，會比現場晚幾分鐘。想立刻看就按「手動摘要」。</li>
+      <li><strong>按「結束」。</strong>接著會產生全場摘要，並自動存成 .txt，內容依序是全場摘要、片段摘要、逐字稿。外掛與桌面版可以換一種格式再產一份：到「歷史場次」點開那一場，換範本後按「重做全場摘要」，再匯出一次。</li>
+    </ol>
+  </div>
+</section>
+
+<section id="notes" class="wrap">
+  <h2>重點注意事項</h2>
+  <p class="lead">機器幫你聽、幫你整理；交出去之前，判斷還是你的。</p>
+  <ul class="musts">
+    <li><strong>錄音前先取得同意</strong>開錄前告知並徵得與會者同意。</li>
+    <li><strong>機敏會議不要錄</strong>音訊與逐字稿會送到境外（美國）的服務商處理。內部會議先確認單位規範。</li>
+    <li><strong>數字和表態要核對</strong>數字對照原始出處。主席結論、「同意」「共識」這類用語，AI 偶爾會寫得比原話更肯定。</li>
+  </ul>
+
+  <div class="notes">
+    <div>
+      <h3>名單與語者</h3>
+      <ul>
+        <li>名單在開錄前填，才校正得到逐字稿裡的人名；錄到一半才補的只影響之後的摘要。</li>
+        <li>人名放名單，其他提示放「本場特別指示」。混在一起，提示會被當成發言人。</li>
+        <li>即時逐字稿只有「語者0、語者1」這類編號，同一場裡會漂動。姓名要看摘要和匯出的 .txt。</li>
+        <li>摘要裡留著「語者N」，表示 AI 找不到足夠的點名證據。請對照名單與時間戳，有疑慮再回頭聽原始影音。</li>
+      </ul>
+    </div>
+    <div>
+      <h3>收音</h3>
+      <ul>
+        <li>外掛直接收分頁的聲音，品質最好。</li>
+        <li>桌面版選「線上會議」時請戴耳機，否則喇叭的聲音會被麥克風重複收進去。</li>
+        <li>實體會議把麥克風或手機放在講者附近。多人同時講話、音量太小或環境吵雜，那一段會收不到，事後補不回來。</li>
+        <li>程式不保存錄音檔，需要留存原音請另外錄。</li>
+      </ul>
+    </div>
+    <div>
+      <h3>錄製中</h3>
+      <ul>
+        <li>外掛：可以切到別的分頁，但不要關掉錄音的分頁，也不要在那個分頁換影片，否則會自動結束這一場。</li>
+        <li>桌面版與手機版：按了「暫停」要自己按「繼續」，忘了按，那一段就沒有逐字稿。</li>
+      </ul>
+    </div>
+    <div>
+      <h3>費用與金鑰</h3>
+      <ul>
+        <li>用完記得按「結束」。沒有人講話也照時間計費；10 分鐘沒人聲會自動結束，但那只是保險。</li>
+        <li>金鑰只填在程式的設定裡，不要貼到群組或共用文件。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="white">
+  <div class="wrap">
+    隱私權政策：<a href="https://github.com/Amber-cpu33/Public-announcement-area/blob/main/live-transcribe/privacy-policy.md">Chrome 外掛</a>、<a href="https://github.com/Amber-cpu33/Public-announcement-area/blob/main/live-transcribe/privacy-policy-android.md">Android 手機版</a>。畫面中的人名與會議內容皆為虛構示範，實際介面可能因版本略有不同。
+  </div>
+</footer>
+
+<script>
+  // 版本檔與自動更新共用，發新版時這頁的下載連結自動跟上；讀不到就用 HTML 裡寫好的那一版
+  for (const app of ['desktop', 'android']) {
+    fetch(`${app}/latest.json`, { cache: 'no-cache' }).then((r) => r.json()).then(({ version, url }) => {
+      document.querySelector(`[data-download="${app}"]`).href = url;
+      document.querySelector(`[data-version="${app}"]`).textContent = `v${version}`;
+    }).catch(() => {});
+  }
+</script>
+</body>
+</html>
