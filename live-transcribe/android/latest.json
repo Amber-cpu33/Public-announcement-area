@@ -1,9 +1,9 @@
 {
- "version": "0.2.3",
- "url": "https://github.com/Amber-cpu33/Public-announcement-area/releases/download/live-transcribe-android-v0.2.3/live_transcribe_android_v0.2.3.apk",
- "sha256": "8e0c534597b895c78898a51a6d1f78af0a4655925d05c852bcbcd04af5cbf1ec",
+ "version": "0.2.4",
+ "url": "https://github.com/Amber-cpu33/Public-announcement-area/releases/download/live-transcribe-android-v0.2.4/live_transcribe_android_v0.2.4.apk",
+ "sha256": "1d5e6af540ff0ce72247e92555484ba283fb0af29ecd1a921d7aaad39de6b7fa",
  "minVersion": "",
  "auto": true,
- "notes": "1. 摘要進行中會在「錄音中」旁邊顯示提示\n2. 開始畫面新增歷史場次，可回看、匯出、重做全場摘要\n3. 有新版時會跳提醒，更新後顯示這一版改了什麼",
- "sig": "lnOM9Ebe3/zDxdyFrL1e1M6XKPmUUs1G7De56giWmZODigK8tJ4l95X46+25lm/PXDo+vZu+gB5FUyAQGlvmAA=="
+ "notes": "1. 歷史場次可以刪除：往左滑刪一場；要一次刪好幾場，按「選取」勾選後再刪\n2. 設定最下面多了隱私權政策的連結",
+ "sig": "N2vnk+o8SLw4Y/caJerRGo4FdK8KGs2mW1uKHk5aymGnMLLC8Fibcsi7PBY/lcybf3BKgatJ3KJYR7dn+VskDw=="
 }
