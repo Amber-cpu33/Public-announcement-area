@@ -1,9 +1,9 @@
 {
- "version": "1.74",
- "url": "https://github.com/Amber-cpu33/Public-announcement-area/releases/download/live-transcribe-desktop-v1.74/live_transcribe_desktop_setup_v1.74.exe",
- "sha256": "bbc1b514d498429f005d555b4d2dc046c415e768d01c4c8ec14902e482594bee",
+ "version": "1.75",
+ "url": "https://github.com/Amber-cpu33/Public-announcement-area/releases/download/live-transcribe-desktop-v1.75/live_transcribe_desktop_setup_v1.75.exe",
+ "sha256": "94c561c5bcc6d86caaa242d7c15f1a9d610f07f4b0493107901875cbc4503bcf",
  "minVersion": "",
  "auto": true,
  "notes": "",
- "sig": "hOKJvR+/mkv2tItvGh0En1UI+STcFrNx/fFn7gVCBqTQ2RTqT/XbvszP/dv02m8ko2qF3FXALGRN4MmWfv+DBg=="
+ "sig": "1faDjekCwRAmU8GrY9P2iTkLLGn2yF168m3CT0W6WtyPSmQB1cmY5TnODDtKW4SSJbTNi1Q0ZXAX/N4X3u5vDA=="
 }
