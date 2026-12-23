@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>手機收音實測</title>
+<!--
+  手機版可行性原型（單次實測用，結案後刪）。
+  要回答三件事：手機瀏覽器的麥克風 → Deepgram 管線通不通、鎖屏或切背景時收音斷不斷、
+  瀏覽器內建的音訊處理（回音消除、降噪、自動增益）開關對辨識的影響。
+  參數與降採樣直接吃 chrome_ext/ 的 config.js 與 pcm-worklet.js，不另抄一份；
+  所以要從專案根目錄起 HTTP 伺服器，且頁面要在安全來源（https 或 localhost）麥克風才開得起來。
+-->
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 12px; max-width: 640px; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  label { display: block; margin: 8px 0; }
+  input[type=password], select { font-size: 16px; width: 100%; box-sizing: border-box; padding: 6px; }
+  fieldset { margin: 8px 0; padding: 4px 10px; }
+  button { font-size: 18px; padding: 10px 18px; margin: 8px 8px 8px 0; }
+  #stat { font-variant-numeric: tabular-nums; white-space: pre-wrap; background: #f2f2f2; padding: 8px; border-radius: 6px; }
+  #meter { height: 10px; background: #ddd; border-radius: 5px; overflow: hidden; margin: 6px 0; }
+  #meter > div { height: 100%; width: 0; background: #2a7; }
+  #interim { color: #888; min-height: 1.5em; }
+  #text, #log { white-space: pre-wrap; font-size: 14px; border: 1px solid #ccc; border-radius: 6px; padding: 8px; max-height: 40vh; overflow: auto; }
+  #log { font-family: ui-monospace, monospace; font-size: 12px; }
+  h2 { font-size: 15px; margin: 14px 0 4px; }
+</style>
+</head>
+<body>
+<h1>手機收音實測</h1>
+
+<label>Deepgram 金鑰（只存在這台手機的瀏覽器）
+  <input id="key" name="key" type="password" autocomplete="off">
+</label>
+<label>辨識語言 <select id="lang" name="lang"></select></label>
+<fieldset>
+  <legend>瀏覽器音訊處理（預設全關，要比較再勾）</legend>
+  <label><input type="checkbox" id="ec" name="ec"> 回音消除</label>
+  <label><input type="checkbox" id="ns" name="ns"> 降噪</label>
+  <label><input type="checkbox" id="agc" name="agc"> 自動增益</label>
+</fieldset>
+<label><input type="checkbox" id="wake" name="wake" checked> 保持螢幕亮著（取消勾選可測自動鎖屏）</label>
+
+<button id="go">開始</button>
+<button id="copy">複製紀錄</button>
+
+<div id="stat">尚未開始</div>
+<div id="meter"><div></div></div>
+
+<h2>逐字稿</h2>
+<div id="interim"></div>
+<div id="text"></div>
+<h2>事件紀錄</h2>
+<div id="log"></div>
+
+<script type="module">
+import {
+  SAMPLE_RATE, KEEPALIVE_MS, STT_PROVIDER_OPTS,
+  STT_DEFAULT_LANGUAGE, STT_DEFAULT_MODEL, STT_LANGUAGE_OPTS,
+} from '../chrome_ext/config.js';
+
+const $ = (id) => document.getElementById(id);
+const GAP_MS = 1000;        // 兩包音訊相隔超過這個就記一次收音中斷（正常是 128 ms 一包）
+const MAX_HANDSHAKE_FAIL = 3;
+
+let running = false;
+let stream, ctx, ws, wakeLock, keepalive, statTimer;
+let t0 = 0, lastChunkAt = 0;
+let gotSamples = 0, sentSamples = 0, gapCount = 0, gapTotalMs = 0, gapMaxMs = 0;
+let wsBaseSec = 0, wsOpened = false, handshakeFails = 0, lastRms = 0;
+const logLines = [];
+const finals = [];
+
+const mmss = (sec) => {
+  const s = Math.max(0, Math.floor(sec));
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+};
+const elapsed = () => (t0 ? (Date.now() - t0) / 1000 : 0);
+
+function log(msg) {
+  logLines.push(`[${mmss(elapsed())}] ${msg}`);
+  $('log').textContent = logLines.join('\n');
+  $('log').scrollTop = $('log').scrollHeight;
+}
+
+function summary() {
+  const wall = elapsed();
+  const got = gotSamples / SAMPLE_RATE;
+  return [
+    `牆鐘 ${mmss(wall)}｜收到音訊 ${mmss(got)}（${wall ? Math.round(got / wall * 100) : 0}%）｜送出 ${mmss(sentSamples / SAMPLE_RATE)}`,
+    `收音中斷 ${gapCount} 次，合計 ${(gapTotalMs / 1000).toFixed(1)} 秒，最長 ${(gapMaxMs / 1000).toFixed(1)} 秒`,
+    `連線：${ws ? ['連線中', '已連上', '關閉中', '已關閉'][ws.readyState] : '無'}｜螢幕恆亮：${wakeLock && !wakeLock.released ? '有' : '無'}｜頁面：${document.visibilityState === 'visible' ? '前景' : '背景'}`,
+  ].join('\n');
+}
+
+function renderStat() {
+  $('stat').textContent = summary();
+  // RMS 取 dB 後把 -60～0 dBFS 映到 0～100%，小聲時才看得出差別
+  const db = lastRms > 0 ? 20 * Math.log10(lastRms) : -100;
+  $('meter').firstElementChild.style.width = `${Math.max(0, Math.min(100, (db + 60) / 60 * 100))}%`;
+}
+
+function onChunk(buf) {
+  if (!running) return;
+  const now = Date.now();
+  const gap = now - lastChunkAt;
+  if (lastChunkAt && gap > GAP_MS) {
+    gapCount += 1; gapTotalMs += gap; gapMaxMs = Math.max(gapMaxMs, gap);
+    log(`收音中斷 ${(gap / 1000).toFixed(1)} 秒（頁面${document.visibilityState === 'visible' ? '前景' : '背景'}）`);
+  }
+  lastChunkAt = now;
+  const a = new Int16Array(buf);
+  let sum = 0;
+  for (let i = 0; i < a.length; i++) sum += a[i] * a[i];
+  lastRms = Math.sqrt(sum / a.length) / 32768;
+  gotSamples += a.length;
+  if (ws?.readyState === WebSocket.OPEN) { ws.send(buf); sentSamples += a.length; }
+}
+
+function connect() {
+  const params = new URLSearchParams({
+    model: STT_DEFAULT_MODEL,
+    language: $('lang').value,
+    encoding: 'linear16',
+    sample_rate: String(SAMPLE_RATE),
+    channels: '1',
+    ...Object.fromEntries(Object.entries(STT_PROVIDER_OPTS).map(([k, v]) => [k, String(v)])),
+  });
+  wsOpened = false;
+  ws = new WebSocket(`wss://api.deepgram.com/v1/listen?${params}`, ['token', $('key').value.trim()]);
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => {
+    wsOpened = true; handshakeFails = 0;
+    wsBaseSec = gotSamples / SAMPLE_RATE;
+    keepalive = setInterval(() => { if (ws.readyState === WebSocket.OPEN) ws.send('{"type":"KeepAlive"}'); }, KEEPALIVE_MS);
+    log('Deepgram 已連上');
+  };
+  ws.onmessage = (e) => {
+    if (typeof e.data !== 'string') return;
+    let msg;
+    try { msg = JSON.parse(e.data); } catch { return; }
+    const alt = msg.type === 'Results' && msg.channel?.alternatives?.[0];
+    if (!alt?.transcript) return;
+    if (!msg.is_final) { $('interim').textContent = alt.transcript; return; }
+    $('interim').textContent = '';
+    finals.push(`[${mmss(wsBaseSec + (msg.start || 0))}] 語者${alt.words?.[0]?.speaker ?? 0}：${alt.transcript}`);
+    $('text').textContent = finals.join('\n');
+    $('text').scrollTop = $('text').scrollHeight;
+  };
+  ws.onclose = (e) => {
+    clearInterval(keepalive);
+    if (!running) return;
+    if (!wsOpened && ++handshakeFails >= MAX_HANDSHAKE_FAIL) {
+      log(`Deepgram 連 ${handshakeFails} 次都沒連上（code ${e.code}），多半是金鑰錯誤或網路擋住，不再重試；收音統計照跑`);
+      return;
+    }
+    log(`Deepgram 連線關閉（code ${e.code}${e.reason ? `：${e.reason}` : ''}），2 秒後重連`);
+    setTimeout(() => { if (running) connect(); }, 2000);
+  };
+}
+
+async function acquireWakeLock() {
+  if (!$('wake').checked || !running) return;
+  if (!('wakeLock' in navigator)) { log('這個瀏覽器沒有螢幕恆亮功能'); return; }
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => log('螢幕恆亮被系統收回'));
+    log('螢幕恆亮已啟用');
+  } catch (err) { log(`螢幕恆亮要不到：${err.name}`); }
+}
+
+// 切回前景時鎖會被系統收掉，要重新要一次
+document.addEventListener('visibilitychange', () => {
+  if (!running) return;
+  log(`頁面切到${document.visibilityState === 'visible' ? '前景' : '背景'}`);
+  if (document.visibilityState === 'visible') {
+    acquireWakeLock();
+    if (ctx?.state !== 'running') ctx.resume().catch(() => {});
+  }
+});
+
+async function start() {
+  localStorage.setItem('probeSttKey', $('key').value.trim());
+  stream = await navigator.mediaDevices.getUserMedia({
+    audio: {
+      echoCancellation: $('ec').checked,
+      noiseSuppression: $('ns').checked,
+      autoGainControl: $('agc').checked,
+      channelCount: 1,
+    },
+  });
+  running = true;
+  t0 = Date.now(); lastChunkAt = 0;
+  gotSamples = sentSamples = gapCount = gapTotalMs = gapMaxMs = 0;
+  handshakeFails = 0; logLines.length = 0; finals.length = 0;
+  $('text').textContent = '';
+  log(`裝置：${navigator.userAgent}`);
+  const track = stream.getAudioTracks()[0];
+  log(`麥克風：${track.label || '（無名稱）'}｜實際設定 ${JSON.stringify(track.getSettings())}`);
+  track.addEventListener('mute', () => log('麥克風被系統靜音（來電或別的 App 搶走）'));
+  track.addEventListener('unmute', () => log('麥克風恢復'));
+  track.addEventListener('ended', () => log('麥克風軌結束'));
+
+  ctx = new AudioContext({ sampleRate: 48000 }); // pcm-worklet 以 3:1 降採樣，前提是 48k
+  ctx.addEventListener('statechange', () => log(`音訊引擎狀態：${ctx.state}`));
+  await ctx.audioWorklet.addModule('../chrome_ext/pcm-worklet.js');
+  const node = new AudioWorkletNode(ctx, 'lt-pcm');
+  node.port.onmessage = (e) => onChunk(e.data);
+  ctx.createMediaStreamSource(stream).connect(node);
+  node.connect(ctx.destination); // worklet 不輸出聲音，接上只為了讓音訊圖持續被拉動
+
+  await acquireWakeLock();
+  connect();
+  statTimer = setInterval(renderStat, 500);
+}
+
+async function stop() {
+  log('結束。' + summary().replace(/\n/g, '；'));
+  running = false;
+  clearInterval(statTimer); clearInterval(keepalive);
+  if (ws?.readyState === WebSocket.OPEN) ws.send('{"type":"CloseStream"}');
+  ws?.close();
+  stream?.getTracks().forEach((t) => t.stop());
+  await ctx?.close().catch(() => {});
+  await wakeLock?.release().catch(() => {});
+  renderStat();
+}
+
+for (const [value, label] of Object.entries(STT_LANGUAGE_OPTS)) $('lang').add(new Option(label, value));
+$('lang').value = STT_DEFAULT_LANGUAGE;
+$('key').value = localStorage.getItem('probeSttKey') || '';
+
+$('go').addEventListener('click', async () => {
+  $('go').disabled = true;
+  try {
+    if (running) { await stop(); $('go').textContent = '開始'; }
+    else { await start(); $('go').textContent = '結束'; }
+  } catch (err) {
+    running = false;
+    log(`啟動失敗：${err.name}: ${err.message}`);
+  }
+  $('go').disabled = false;
+});
+
+$('copy').addEventListener('click', async () => {
+  const out = [summary(), '', '事件紀錄', ...logLines, '', '逐字稿', ...finals].join('\n');
+  try { await navigator.clipboard.writeText(out); $('copy').textContent = '已複製'; }
+  catch { $('copy').textContent = '複製失敗，請手動選取'; }
+  setTimeout(() => { $('copy').textContent = '複製紀錄'; }, 2000);
+});
+</script>
+</body>
+</html>
