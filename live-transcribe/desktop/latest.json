@@ -2,7 +2,7 @@
  "version": "1.75",
  "url": "https://github.com/Amber-cpu33/Public-announcement-area/releases/download/live-transcribe-desktop-v1.75/live_transcribe_desktop_setup_v1.75.exe",
  "sha256": "94c561c5bcc6d86caaa242d7c15f1a9d610f07f4b0493107901875cbc4503bcf",
- "minVersion": "",
+ "minVersion": "1.71",
  "auto": true,
  "notes": "",
  "sig": "1faDjekCwRAmU8GrY9P2iTkLLGn2yF168m3CT0W6WtyPSmQB1cmY5TnODDtKW4SSJbTNi1Q0ZXAX/N4X3u5vDA=="
