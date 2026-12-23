@@ -1,0 +1,9 @@
+{
+ "version": "0.2.3",
+ "url": "https://github.com/Amber-cpu33/Public-announcement-area/releases/download/live-transcribe-android-v0.2.3/live_transcribe_android_v0.2.3.apk",
+ "sha256": "8e0c534597b895c78898a51a6d1f78af0a4655925d05c852bcbcd04af5cbf1ec",
+ "minVersion": "",
+ "auto": true,
+ "notes": "1. 摘要進行中會在「錄音中」旁邊顯示提示\n2. 開始畫面新增歷史場次，可回看、匯出、重做全場摘要\n3. 有新版時會跳提醒，更新後顯示這一版改了什麼",
+ "sig": "lnOM9Ebe3/zDxdyFrL1e1M6XKPmUUs1G7De56giWmZODigK8tJ4l95X46+25lm/PXDo+vZu+gB5FUyAQGlvmAA=="
+}
